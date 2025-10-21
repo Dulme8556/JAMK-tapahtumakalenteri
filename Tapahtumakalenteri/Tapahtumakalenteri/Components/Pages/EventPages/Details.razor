@@ -1,0 +1,59 @@
+﻿@page "/events/details"
+@using Microsoft.EntityFrameworkCore
+@using Tapahtumakalenteri.Models
+@inject IDbContextFactory<Tapahtumakalenteri.Data.TapahtumakalenteriContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Details</PageTitle>
+
+<h1>Details</h1>
+
+<div>
+    <h2>Event</h2>
+    <hr />
+    @if (currentEvent is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <dl class="row">
+            <dt class="col-sm-2">Title</dt>
+            <dd class="col-sm-10">@currentEvent.Title</dd>
+            <dt class="col-sm-2">Description</dt>
+            <dd class="col-sm-10">@currentEvent.Description</dd>
+            <dt class="col-sm-2">StartDate</dt>
+            <dd class="col-sm-10">@currentEvent.StartDate</dd>
+            <dt class="col-sm-2">EndDate</dt>
+            <dd class="col-sm-10">@currentEvent.EndDate</dd>
+            <dt class="col-sm-2">Location</dt>
+            <dd class="col-sm-10">@currentEvent.Location</dd>
+            <dt class="col-sm-2">CategoryId</dt>
+            <dd class="col-sm-10">@currentEvent.CategoryId</dd>
+            <dt class="col-sm-2">CreatedBy</dt>
+            <dd class="col-sm-10">@currentEvent.CreatedBy</dd>
+        </dl>
+        <div>
+            <a href="@($"events/edit?id={currentEvent.Id}")">Edit</a> |
+            <a href="/events">Back to List</a>
+        </div>
+    }
+</div>
+
+@code {
+    private Event? currentEvent;
+
+    [SupplyParameterFromQuery]
+    public int Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        currentEvent = await context.Event.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (currentEvent is null)
+        {
+            NavigationManager.NavigateTo("notfound");
+        }
+    }
+}

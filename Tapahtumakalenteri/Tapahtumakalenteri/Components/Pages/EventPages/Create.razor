@@ -1,0 +1,126 @@
+﻿@page "/events/create"
+@using Microsoft.EntityFrameworkCore
+@using Tapahtumakalenteri.Models
+@inject IDbContextFactory<Tapahtumakalenteri.Data.TapahtumakalenteriContext> DbFactory
+@inject NavigationManager NavigationManager
+@using Tapahtumakalenteri.Data
+@inject DbHandler dbHandler
+@rendermode InteractiveServer
+
+<PageTitle>Create</PageTitle>
+
+<h1>Create</h1>
+
+<h2>Event</h2>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm method="post" Model="Event" OnValidSubmit="AddEvent" FormName="create" Enhance>
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert"/>
+            <div class="mb-3">
+                <label for="title" class="form-label">Title:</label> 
+                <InputText id="title" @bind-Value="Event.Title" class="form-control" /> 
+                <ValidationMessage For="() => Event.Title" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="description" class="form-label">Description:</label> 
+                <InputText id="description" @bind-Value="Event.Description" class="form-control" /> 
+                <ValidationMessage For="() => Event.Description" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="startdate" class="form-label">StartDate:</label> 
+                <InputDate id="startdate" @bind-Value="Event.StartDate" class="form-control" /> 
+                <ValidationMessage For="() => Event.StartDate" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="enddate" class="form-label">EndDate:</label> 
+                <InputDate id="enddate" @bind-Value="Event.EndDate" class="form-control" /> 
+                <ValidationMessage For="() => Event.EndDate" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="location" class="form-label">Location:</label> 
+                <InputText id="location" @bind-Value="Event.Location" class="form-control" /> 
+                <ValidationMessage For="() => Event.Location" class="text-danger" /> 
+            </div>   
+            
+            <div class="mb-3">
+                <label for="category" class="form-label">Category:</label> 
+                <select style="width: 300px; height: 40px;" @bind="category" class="form-control col-6">
+                    <option value="" disabled selected hidden></option>
+                    @foreach (var item in categories)
+                    {
+                        <option value="@item.Name">@item.Name</option>
+                    }
+                </select>
+            </div>  
+            
+            <div class="mb-3">
+                <label for="user" class="form-label">User:</label>
+                <select style="width: 300px; height: 40px;" @bind="lastName" class="form-control col-6">
+                    <option value="" disabled selected hidden></option>
+                    @foreach (var item in users)
+                    {
+                        <option value="@item.LastName">@item.LastName</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Create</button>
+        </EditForm>
+    </div>
+</div>
+
+<div>
+    <a href="/events">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private Event Event { get; set; } = new();
+
+    public string category { get; set; } = string.Empty;
+    public string lastName { get; set; } = string.Empty;
+
+    private List<Category> categories = new();
+    private List<User> users = new();
+
+    protected override void OnInitialized()
+    {
+        Event.EndDate = DateOnly.FromDateTime(DateTime.Today);
+        Event.StartDate = DateOnly.FromDateTime(DateTime.Today);
+
+        categories = dbHandler.readCategories();
+        users = dbHandler.readUsers();
+    }
+
+    private async Task AddEvent()
+    {
+        try
+        {
+            foreach (var user in users)
+            {
+                if (user.LastName == lastName)
+                {
+                    Event.CreatedBy = user.Id;
+                }
+            }
+
+            foreach (var c in categories)
+            {
+                if (c.Name == category)
+                {
+                    Event.CategoryId = c.Id;
+                }
+            }
+
+            using var context = DbFactory.CreateDbContext();
+            context.Event.Add(Event);
+            await context.SaveChangesAsync();
+            NavigationManager.NavigateTo("/events");
+        }
+        catch
+        {
+            NavigationManager.NavigateTo("ErrorOccurred_checkForeignKeys");
+        }
+    }
+}

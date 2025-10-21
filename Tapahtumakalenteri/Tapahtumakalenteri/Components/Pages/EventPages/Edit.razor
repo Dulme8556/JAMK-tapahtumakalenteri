@@ -1,0 +1,119 @@
+﻿@page "/events/edit"
+@using Microsoft.EntityFrameworkCore
+@using Tapahtumakalenteri.Models
+@inject IDbContextFactory<Tapahtumakalenteri.Data.TapahtumakalenteriContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>Event</h2>
+<hr />
+@if (CurrentEvent is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="CurrentEvent" OnValidSubmit="UpdateEvent" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert"/>
+                <input type="hidden" name="CurrentEvent.Id" value="@CurrentEvent.Id" />
+                <div class="mb-3">
+                    <label for="title" class="form-label">Title:</label>
+                    <InputText id="title" @bind-Value="CurrentEvent.Title" class="form-control" />
+                    <ValidationMessage For="() => CurrentEvent.Title" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description:</label>
+                    <InputText id="description" @bind-Value="CurrentEvent.Description" class="form-control" />
+                    <ValidationMessage For="() => CurrentEvent.Description" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="startdate" class="form-label">StartDate:</label>
+                    <InputDate id="startdate" @bind-Value="CurrentEvent.StartDate" class="form-control" />
+                    <ValidationMessage For="() => CurrentEvent.StartDate" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="enddate" class="form-label">EndDate:</label>
+                    <InputDate id="enddate" @bind-Value="CurrentEvent.EndDate" class="form-control" />
+                    <ValidationMessage For="() => CurrentEvent.EndDate" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="location" class="form-label">Location:</label>
+                    <InputText id="location" @bind-Value="CurrentEvent.Location" class="form-control" />
+                    <ValidationMessage For="() => CurrentEvent.Location" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="categoryid" class="form-label">CategoryId:</label>
+                    <InputNumber id="categoryid" @bind-Value="CurrentEvent.CategoryId" class="form-control" />
+                    <ValidationMessage For="() => CurrentEvent.CategoryId" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="createdby" class="form-label">CreatedBy:</label>
+                    <InputNumber id="createdby" @bind-Value="CurrentEvent.CreatedBy" class="form-control" />
+                    <ValidationMessage For="() => CurrentEvent.CreatedBy" class="text-danger" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<div>
+    <a href="/events">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private Event? CurrentEvent { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        CurrentEvent ??= await context.Event.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (CurrentEvent is null)
+        {
+            NavigationManager.NavigateTo("NotFound");
+        }
+    }
+
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task UpdateEvent()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Attach(CurrentEvent!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!EventExists(CurrentEvent!.Id))
+            {
+                NavigationManager.NavigateTo("notfound");
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/events");
+    }
+
+    private bool EventExists(int id)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.Event.Any(e => e.Id == id);
+    }
+}

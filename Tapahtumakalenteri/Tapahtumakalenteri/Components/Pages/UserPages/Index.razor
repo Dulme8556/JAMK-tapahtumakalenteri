@@ -1,0 +1,46 @@
+﻿@page "/users"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Tapahtumakalenteri.Models
+@using Tapahtumakalenteri.Data
+@implements IAsyncDisposable
+@inject IDbContextFactory<Tapahtumakalenteri.Data.TapahtumakalenteriContext> DbFactory
+
+<PageTitle>Index</PageTitle>
+
+<h1>Index</h1>
+
+<p>
+    <a href="users/create">Create New</a>
+</p>
+
+<QuickGrid Class="table" Items="context.User">
+    <PropertyColumn Property="user => user.FirstName" />
+    <PropertyColumn Property="user => user.LastName" />
+    <PropertyColumn Property="user => user.Email" />
+    <PropertyColumn Property="user => user.PasswordHash" />
+    <PropertyColumn Property="user => user.Role" />
+
+    <TemplateColumn Context="user">
+        <a href="@($"users/edit?id={user.Id}")">Edit</a> |
+        <a href="@($"users/details?id={user.Id}")">Details</a> |
+        <a href="@($"users/delete?id={user.Id}")">Delete</a>
+    </TemplateColumn>
+</QuickGrid>
+
+<div class="nav-item px-3">
+    <NavLink class="nav-link" href="events" style="color: #006bb7; padding: 0; text-decoration: underline;">
+        <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Back to events
+    </NavLink>
+</div>
+
+@code {
+    private TapahtumakalenteriContext context = default!;
+
+    protected override void OnInitialized()
+    {
+        context = DbFactory.CreateDbContext();
+    }
+
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+}

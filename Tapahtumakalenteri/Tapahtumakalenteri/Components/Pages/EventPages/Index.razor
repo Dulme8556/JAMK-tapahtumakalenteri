@@ -1,0 +1,78 @@
+﻿@page "/events"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Tapahtumakalenteri.Models
+@using Tapahtumakalenteri.Data
+@implements IAsyncDisposable
+@inject IDbContextFactory<Tapahtumakalenteri.Data.TapahtumakalenteriContext> DbFactory
+@using Tapahtumakalenteri.Data
+@inject DbHandler dbHandler
+
+<PageTitle>Index</PageTitle>
+
+<h1>Events</h1>
+
+<div>
+    <form action="/events" data-enhance>
+        <input type="search" name="titleFilter"/>
+        <input type="submit" value="search" />
+    </form>
+</div>
+
+<p>
+    <a href="events/create">Create New</a>
+</p>
+
+<QuickGrid Class="table" Items="filteredEvents">
+    <PropertyColumn Property="e => e.Title" />
+    <PropertyColumn Property="e => e.Description" />
+    <PropertyColumn Property="e => e.StartDate" />
+    <PropertyColumn Property="e => e.EndDate" />
+    <PropertyColumn Property="e => e.Location" />
+    <PropertyColumn Property="e => e.Category" />
+    <PropertyColumn Property="e => e.CreatedBy" />
+
+    <TemplateColumn Context="e">
+        <a href="@($"events/edit?id={e.Id}")">Edit</a> |
+        <a href="@($"events/details?id={e.Id}")">Details</a> |
+        <a href="@($"events/delete/{e.Id}")">Delete</a>
+    </TemplateColumn>
+</QuickGrid>
+
+<div style="display: flex;">
+    <div class="nav-item px-3">
+        <NavLink class="nav-link" href="categories" style="color: #006bb7; padding: 5px; text-decoration: underline;">
+            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Categories
+        </NavLink>
+    </div>
+
+    <div class="nav-item px-3">
+        <NavLink class="nav-link" href="users" style="color: #006bb7; padding: 5px; text-decoration: underline;">
+            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Users
+        </NavLink>
+    </div>
+</div>
+
+@code {
+    private TapahtumakalenteriContext context = default!;
+
+    [SupplyParameterFromQuery]
+    private string? TitleFilter { get; set; }
+
+    DbHandler handler = new DbHandler();
+
+    private static List<EventFKFree> _event;
+    private IQueryable<EventFKFree> test;
+
+    private IQueryable<EventFKFree> filteredEvents =>
+        test.Where(e => e.Title.ToLower()!.Contains(TitleFilter ?? string.Empty));
+
+    protected override void OnInitialized()
+    {
+        context = DbFactory.CreateDbContext();
+        _event = handler.readEvents();
+        test = _event.AsQueryable();
+    }
+
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+}
